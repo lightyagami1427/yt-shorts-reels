@@ -1,6 +1,6 @@
 // Frozen Engine Director — Part 4 Neon Noir Motion Comic Edition
 // Enforces 1 signature genre neon accent per episode, halftone on CU/ECU, 3-frame impact frames on twists, and continuous motion!
-import { ctx } from './lib.js';
+import { ctx, W, H, INK, clamp, lerp, ease, poly, fillRR, ell, line, fillAll } from './lib.js';
 import { T, resolveTimeAnchor } from './timing.js';
 import { PALETTES } from './registry.js';
 import { drawSet } from './sets.js';
@@ -18,11 +18,17 @@ function episodePalette(script) {
   return null;
 }
 
-export function compileShotlist(shotlist, script = {}) {
+export function compileShotlist(shotlist, script = {}, customLayers = {}) {
   const shots = [];
   const cues = [];
   const epPalId = episodePalette(script);
   const cast = shotlist.cast || null;
+
+  const makeKit = (lt, d, t, palObj, raw) => ({
+    ctx, W, H, INK, clamp, lerp, ease, poly, fillRR, ell, line, fillAll,
+    drawCharacter, drawSet, drawProp, drawScreenText, drawVfxList,
+    lt, d, t, pal: palObj, shot: raw, cast,
+  });
 
   for (const raw of shotlist.shots) {
     const at = resolveTimeAnchor(raw.start, T.words, T.dur);
@@ -48,7 +54,7 @@ export function compileShotlist(shotlist, script = {}) {
       cues.push({ t: +at.toFixed(3), type: 'whoosh', gain: 0.16 });
     }
 
-    const palId = epPalId || raw.palette || 'noir';
+    const palId = raw.palette || epPalId || 'noir';
     const palObj = PALETTES[palId] || PALETTES.noir;
 
     shots.push({
@@ -57,25 +63,54 @@ export function compileShotlist(shotlist, script = {}) {
       end,
       shotType: raw.shotType || 'medium',
       pal: palObj,
-      note: raw.note || `${raw.shotType} · ${raw.set} (${raw.timeOfDay})`,
+      note: raw.note || `${raw.shotType} · ${raw.set || raw.customShot || 'custom'} (${raw.timeOfDay || 'night'})`,
       transitionOut: raw.transitionOut || 'cut',
       draw(lt, d, t) {
-        ctx.save();
-        applyCamera(raw.shotType, raw.camera, lt, d, t);
-        const pal = drawSet(raw.set, t, raw.timeOfDay || 'night', palId);
-        for (const p of raw.props || []) drawProp(p, t, pal);
-        for (const ch of raw.characters || []) drawCharacter(ch, lt, t, pal, d, cast);
-        ctx.restore();
+        const kit = makeKit(lt, d, t, palObj, raw);
+
+        if (raw.customShot && typeof customLayers[raw.customShot] === 'function') {
+          ctx.save();
+          if (!raw.skipCamera) applyCamera(raw.shotType, raw.camera, lt, d, t);
+          customLayers[raw.customShot](kit);
+          ctx.restore();
+        } else {
+          ctx.save();
+          applyCamera(raw.shotType, raw.camera, lt, d, t);
+          let pal = palObj;
+          if (raw.set === 'blackout') {
+            fillAll('#030408');
+          } else if (raw.set === 'void') {
+            fillAll('#05070E');
+            const g = ctx.createRadialGradient(W / 2, H * 0.42, 40, W / 2, H * 0.42, 520);
+            g.addColorStop(0, palObj.shadow || '#121B30');
+            g.addColorStop(1, 'rgba(5,7,14,0)');
+            ctx.fillStyle = g;
+            ctx.fillRect(-160, -160, W + 320, H + 320);
+          } else if (raw.customBg && typeof customLayers[raw.customBg] === 'function') {
+            customLayers[raw.customBg](kit);
+          } else {
+            pal = drawSet(raw.set, t, raw.timeOfDay || 'night', palId);
+          }
+          if (raw.customMid && typeof customLayers[raw.customMid] === 'function') {
+            customLayers[raw.customMid]({ ...kit, pal });
+          }
+          for (const p of raw.props || []) drawProp(p, t, pal);
+          for (const ch of raw.characters || []) drawCharacter(ch, lt, t, pal, d, cast);
+          if (raw.customFg && typeof customLayers[raw.customFg] === 'function') {
+            customLayers[raw.customFg]({ ...kit, pal });
+          }
+          ctx.restore();
+        }
 
         // Motion-comic halftone dots on dramatic CU / ECU close-ups
         if (raw.shotType === 'cu' || raw.shotType === 'ecu') drawHalftone(palObj);
 
-        // Part 8: Reusable Neon Noir on-screen text overlays (phone chat, countdown, police report, etc.)
+        // Part 8: Reusable Neon Noir on-screen text overlays
         if (raw.screenText) drawScreenText(raw.screenText, t, lt, palObj);
 
-        // Always keep subtle dust atmosphere + explicit shot VFX
+        // Always keep subtle dust atmosphere + explicit shot VFX (skip dust on pure blackout)
         drawVfxList(raw.vfx, t, lt, palObj);
-        if (!(raw.vfx || []).includes('dust') && !(raw.vfx || []).includes('rain')) {
+        if (raw.set !== 'blackout' && !(raw.vfx || []).includes('dust') && !(raw.vfx || []).includes('rain')) {
           drawVfxList(['dust'], t, lt, palObj);
         }
 

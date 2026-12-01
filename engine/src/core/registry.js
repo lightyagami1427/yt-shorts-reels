@@ -3,7 +3,7 @@ export const SHOT_TYPES = [
   'ecu', 'cu', 'medium', 'wide', 'pov', 'insert', 'low', 'high', 'dutch', 'ots',
 ];
 
-export const TIMES_OF_DAY = ['day', 'night', 'storm'];
+export const TIMES_OF_DAY = ['day', 'morning', 'sunset', 'indoor', 'night', 'storm'];
 
 // 8 Neon Noir Genre Palettes: dark base + coloured shadows (never grey) + 1 strong neon accent
 export const PALETTES = {

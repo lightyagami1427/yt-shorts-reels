@@ -14,20 +14,20 @@ function drawNeonBloom(x, y, r, color, alpha = 0.28) {
   ctx.restore();
 }
 
-function drawWetFloor(fy, pal, t, px) {
-  // Deep glossy floor gradient + neon specular reflection streaks (FG parallax 1.25x!)
+function drawWetFloor(fy, pal, t, px, env = {}) {
+  const isBright = env.isDay || env.isSunset;
   const g = ctx.createLinearGradient(0, fy, 0, H);
-  g.addColorStop(0, pal.floor);
-  g.addColorStop(1, '#04050A');
+  g.addColorStop(0, env.floorTop || pal.floor);
+  g.addColorStop(1, env.floorBot || (isBright ? '#4A5B73' : '#04050A'));
   ctx.fillStyle = g; ctx.fillRect(-160, fy, W + 320, H - fy + 160);
   line([[-160, fy], [W + 160, fy]], INK, 4);
 
   ctx.save();
-  ctx.globalAlpha = 0.14;
+  ctx.globalAlpha = isBright ? 0.18 : 0.14;
   for (let i = 0; i < 6; i++) {
     const rx = ((i * 210 + px * 1.25) % (W + 200)) - 100;
     const rw = 65 + (i % 3) * 40;
-    fillRR(rx, fy + 36 + i * 74, rw, 10, 5, pal.accent, null, 0);
+    fillRR(rx, fy + 36 + i * 74, rw, 10, 5, isBright ? '#FFFFFF' : pal.accent, null, 0);
   }
   ctx.restore();
 }
@@ -35,13 +35,25 @@ function drawWetFloor(fy, pal, t, px) {
 function drawNeonSky(env, pal, t, px) {
   const g = ctx.createLinearGradient(0, 0, 0, 1280);
   g.addColorStop(0, env.skyTop);
+  if (env.skyMid) g.addColorStop(0.55, env.skyMid);
   g.addColorStop(1, env.skyBot);
   ctx.fillStyle = g; ctx.fillRect(-160, -160, W + 320, H + 320);
 
-  // Far parallax layer (0.35x): distant glowing skyline horizon + moon
+  // Far parallax layer (0.35x): sun/clouds in day/sunset, moon/neon in night
   ctx.save();
   ctx.translate(px * 0.35, 0);
-  if (env.moon) {
+  if (env.sun) {
+    drawNeonBloom(820, env.isSunset ? 420 : 250, 260, env.isSunset ? '#FF9F43' : '#FFF3B0', 0.42);
+    ell(820, env.isSunset ? 420 : 250, 56, 56, env.isSunset ? '#FFD166' : '#FFFBE0', null, 0);
+    // Soft stylized 2D graphic-novel clouds
+    const cloudCol = env.isSunset ? 'rgba(255, 195, 145, 0.45)' : 'rgba(255, 255, 255, 0.72)';
+    for (const [cx, cy, cw] of [[240, 290, 110], [660, 190, 95], [460, 390, 130]]) {
+      const driftX = (t * 8) % 180;
+      ell(cx + driftX, cy, cw, 28, cloudCol, null, 0);
+      ell(cx + driftX - 36, cy + 8, cw * 0.55, 22, cloudCol, null, 0);
+      ell(cx + driftX + 42, cy + 10, cw * 0.5, 20, cloudCol, null, 0);
+    }
+  } else if (env.moon) {
     drawNeonBloom(820, 260, 180, pal.glow || pal.accent, 0.24);
     ell(820, 260, 48, 48, '#EEF4FC', null, 0);
   }
@@ -49,15 +61,41 @@ function drawNeonSky(env, pal, t, px) {
     ctx.fillStyle = 'rgba(220, 240, 255, 0.35)';
     ctx.fillRect(-160, -160, W + 320, H + 320);
   }
-  // Distant city glow band
-  drawNeonBloom(W / 2, 1180, 620, pal.accent, 0.16);
+  if (!env.isDay) {
+    drawNeonBloom(W / 2, 1180, 620, env.isSunset ? '#FF8C42' : pal.accent, env.isSunset ? 0.22 : 0.16);
+  }
   ctx.restore();
 }
 
 function envFor(timeOfDay, pal) {
-  if (timeOfDay === 'day') return { skyTop: '#243B5E', skyBot: '#4A688A', wall: '#283652', light: 0.24, moon: false, storm: false };
-  if (timeOfDay === 'storm') return { skyTop: '#050814', skyBot: '#10182E', wall: pal.shadow || '#111626', light: 0.18, moon: false, storm: true };
-  return { skyTop: pal.bg, skyBot: pal.shadow || '#141B30', wall: pal.wall, light: 0.20, moon: true, storm: false };
+  if (timeOfDay === 'day' || timeOfDay === 'morning') {
+    return {
+      isDay: true, isSunset: false, sun: true, moon: false, storm: false,
+      skyTop: '#3E94D8', skyMid: '#7AC2F0', skyBot: '#CBEBFF',
+      wall: '#D6DFE9', floorTop: '#96A6BA', floorBot: '#6B7D94',
+      light: 0.26,
+    };
+  }
+  if (timeOfDay === 'sunset' || timeOfDay === 'dusk') {
+    return {
+      isDay: false, isSunset: true, sun: true, moon: false, storm: false,
+      skyTop: '#2E184A', skyMid: '#B84A5E', skyBot: '#FF9E53',
+      wall: '#3F2B40', floorTop: '#2B1F2E', floorBot: '#16101B',
+      light: 0.24,
+    };
+  }
+  if (timeOfDay === 'indoor' || timeOfDay === 'warm') {
+    return {
+      isDay: true, isSunset: false, sun: false, moon: false, storm: false,
+      skyTop: '#5FA8DF', skyBot: '#C4E4F8',
+      wall: '#C9B9A6', floorTop: '#8C745C', floorBot: '#5C4A3A',
+      light: 0.22,
+    };
+  }
+  if (timeOfDay === 'storm') {
+    return { isDay: false, isSunset: false, sun: false, skyTop: '#050814', skyBot: '#10182E', wall: pal.shadow || '#111626', light: 0.18, moon: false, storm: true };
+  }
+  return { isDay: false, isSunset: false, sun: false, skyTop: pal.bg, skyBot: pal.shadow || '#141B30', wall: pal.wall, light: 0.20, moon: true, storm: false };
 }
 
 const SETS = {
@@ -65,34 +103,69 @@ const SETS = {
     drawNeonSky(env, pal, t, px);
     const fy = 1180;
     fillRR(-100, -100, W + 200, fy + 100, 0, env.wall, null, 0);
-    // Glowing neon window left casting key light
-    fillRR(65, 240, 230, 440, 4, env.skyTop, INK, 4);
-    drawNeonBloom(180, 460, 280, pal.accent, 0.25);
-    line([[180, 240], [180, 680]], '#141926', 8); line([[65, 460], [295, 460]], '#141926', 8);
-    // Volumetric neon window ray
-    ctx.save(); ctx.globalAlpha = 0.14;
-    poly([[65, 240], [295, 680], [720, H], [220, H]], pal.accent, null, 0);
+    // Wall paneling + baseboard trim
+    for (let x = -40; x < W + 80; x += 180) line([[x, 0], [x, fy]], 'rgba(4,7,14,0.28)', 2);
+    fillRR(-100, fy - 24, W + 200, 24, 0, pal.shadow, INK, 3);
+    // Framed picture silhouette on wall
+    fillRR(410, 390, 170, 220, 4, '#0B1020', INK, 3.6);
+    fillRR(424, 404, 142, 192, 2, pal.shadow, null, 0);
+    // Glowing neon window left with venetian blind slats
+    fillRR(65, 240, 240, 460, 4, env.skyTop, INK, 4.2);
+    drawNeonBloom(185, 470, 300, pal.accent, 0.28);
+    for (let sy = 264; sy < 690; sy += 26) line([[70, sy], [300, sy]], 'rgba(7,10,18,0.52)', 4);
+    line([[185, 240], [185, 700]], '#101522', 8); line([[65, 470], [305, 470]], '#101522', 8);
+    // Volumetric venetian light shaft
+    ctx.save(); ctx.globalAlpha = 0.15;
+    poly([[65, 240], [305, 700], [760, H], [210, H]], pal.accent, null, 0);
     ctx.restore();
-    // Doorway right
-    fillRR(710, 440, 240, 740, 4, '#05070E', INK, 4.2);
-    line([[710, 440], [710, 1180]], pal.accent, 3);
-    drawWetFloor(fy, pal, t, px);
+    // Side table & moody lamp silhouette
+    fillRR(380, 940, 210, 240, 6, '#0E1424', INK, 3.6);
+    fillRR(468, 860, 16, 80, 3, '#1E273B', INK, 2.8);
+    poly([[436, 864], [516, 864], [500, 814], [452, 814]], '#182236', INK, 3.0);
+    drawNeonBloom(476, 858, 120, pal.accent, 0.22);
+    // Detailed Doorway right with trim & glowing crack
+    fillRR(694, 424, 272, 756, 4, pal.shadow, INK, 4.0);
+    fillRR(712, 442, 236, 738, 3, '#05070E', INK, 4.2);
+    line([[712, 442], [712, 1180]], pal.accent, 3.5);
+    ell(744, 840, 7, 7, '#A0AEC0', INK, 2.2);
+    drawWetFloor(fy, pal, t, px, env);
   },
 
   hallway(t, pal, env, px) {
     fillAll(pal.bg);
     const vx = W / 2, vy = 820, bw = 340, bh = 540, bx = vx - bw / 2, by = vy - bh / 2;
-    poly([[0, 0], [W, 0], [bx + bw, by], [bx, by]], '#080C18', INK, 3.5);
+    poly([[0, 0], [W, 0], [bx + bw, by], [bx, by]], '#070B16', INK, 3.5);
     poly([[0, 0], [bx, by], [bx, by + bh], [0, H]], env.wall, INK, 4);
     poly([[W, 0], [bx + bw, by], [bx + bw, by + bh], [W, H]], pal.shadow, INK, 4);
+    // Perspective wall seams & side door frames for real corridor depth!
+    for (const frac of [0.22, 0.52, 0.78]) {
+      const lx = bx * frac, rx = W - (W - (bx + bw)) * frac;
+      const ty = by * frac, byy = H - (H - (by + bh)) * frac;
+      line([[lx, ty], [lx, byy]], 'rgba(5,8,16,0.55)', 3);
+      line([[rx, ty], [rx, byy]], 'rgba(5,8,16,0.55)', 3);
+    }
+    // Receding subway/corridor tile line
+    line([[0, 740], [bx, by + 230]], 'rgba(6,10,20,0.45)', 3);
+    line([[W, 740], [bx + bw, by + 230]], 'rgba(6,10,20,0.45)', 3);
+    // Back wall
     fillRR(bx, by, bw, bh, 0, env.wall, INK, 4);
-    // End door with neon threshold glow
-    fillRR(vx - 102, by + bh - 410, 204, 410, 2, '#1E1B24', INK, 4);
-    line([[vx - 102, by + bh - 2], [vx + 102, by + bh - 2]], pal.accent, 6);
-    drawNeonBloom(vx, 175, 260, pal.accent, 0.30);
-    fillRR(vx - 92, 152, 184, 16, 4, pal.glow || pal.accent, INK, 2.5);
+    // Glowing red EXIT sign above back door
+    drawNeonBloom(vx, by + 68, 95, '#FF2A4B', 0.34);
+    fillRR(vx - 54, by + 50, 108, 34, 4, '#2A0A12', '#FF2A4B', 2.8);
+    ctx.save(); ctx.font = '800 18px Inter, sans-serif'; ctx.fillStyle = '#FF6B81'; ctx.textAlign = 'center';
+    ctx.fillText('EXIT', vx, by + 73); ctx.restore();
+    // End door with neon threshold glow & frame
+    fillRR(vx - 108, by + bh - 418, 216, 418, 3, pal.shadow, INK, 3.6);
+    fillRR(vx - 98, by + bh - 406, 196, 406, 2, '#171924', INK, 4);
+    fillRR(vx - 72, by + bh - 372, 144, 150, 2, '#0E121E', INK, 2.6);
+    ell(vx + 72, by + bh - 195, 6, 6, '#9AA6BA', INK, 2.0);
+    line([[vx - 100, by + bh - 2], [vx + 100, by + bh - 2]], pal.accent, 6);
+    // Perspective overhead fluorescent tubes
+    drawNeonBloom(vx, 175, 290, pal.accent, 0.32);
+    fillRR(vx - 102, 150, 204, 16, 4, pal.glow || pal.accent, INK, 2.5);
+    fillRR(vx - 58, 380, 116, 10, 3, pal.glow || pal.accent, INK, 2.0);
     ctx.save(); ctx.globalAlpha = env.light;
-    poly([[vx - 80, 168], [vx + 80, 168], [vx + 480, 1560], [vx - 480, 1560]], pal.accent, null, 0);
+    poly([[vx - 90, 166], [vx + 90, 166], [vx + 510, 1560], [vx - 510, 1560]], pal.accent, null, 0);
     ctx.restore();
     drawWetFloor(by + bh, pal, t, px);
   },
@@ -102,13 +175,14 @@ const SETS = {
     const fy = 1230;
     fillRR(-100, -100, W + 200, fy + 100, 0, env.wall, null, 0);
     fillRR(730, 230, 250, 500, 4, env.skyTop, INK, 4);
-    drawNeonBloom(855, 480, 290, pal.accent, 0.24);
-    ctx.save(); ctx.globalAlpha = 0.14;
-    poly([[730, 230], [980, 730], [560, H], [140, H]], pal.accent, null, 0);
+    const rayCol = env.isDay ? '#FFF4C4' : pal.accent;
+    drawNeonBloom(855, 480, 290, rayCol, env.isDay ? 0.30 : 0.24);
+    ctx.save(); ctx.globalAlpha = env.isDay ? 0.22 : 0.14;
+    poly([[730, 230], [980, 730], [560, H], [140, H]], rayCol, null, 0);
     ctx.restore();
-    fillRR(40, 860, 44, 400, 6, '#1E1824', INK, 4);
-    fillRR(80, 1050, 320, 130, 10, pal.shadow, INK, 4);
-    drawWetFloor(fy, pal, t, px);
+    fillRR(40, 860, 44, 400, 6, env.isDay ? '#8C6D50' : '#1E1824', INK, 4);
+    fillRR(80, 1050, 320, 130, 10, env.isDay ? '#B0C2D6' : pal.shadow, INK, 4);
+    drawWetFloor(fy, pal, t, px, env);
   },
 
   interrogation(t, pal, env, px) {
@@ -123,7 +197,7 @@ const SETS = {
     ctx.save(); ctx.globalAlpha = env.light;
     poly([[W / 2 - 120, 160], [W / 2 + 120, 160], [W + 80, H], [-80, H]], pal.accent, null, 0);
     ctx.restore();
-    drawWetFloor(fy, pal, t, px);
+    drawWetFloor(fy, pal, t, px, env);
     poly([[120, 1150], [960, 1150], [1030, 1310], [50, 1310]], '#2D364D', INK, 4);
   },
 
@@ -132,24 +206,34 @@ const SETS = {
     ctx.save(); ctx.translate(px * 0.7, 0);
     const bldgs = [[-60, 420, 280, 840], [210, 310, 290, 950], [490, 470, 270, 790], [750, 350, 380, 910]];
     bldgs.forEach(([x, y, w, h], idx) => {
-      fillRR(x, y, w, h, 2, idx % 2 === 0 ? '#0F1526' : '#161F36', INK, 4);
+      const bCol = env.isDay
+        ? (idx % 2 === 0 ? '#8DA3BC' : '#A4B8CE')
+        : env.isSunset
+          ? (idx % 2 === 0 ? '#2D213B' : '#3C2A4C')
+          : (idx % 2 === 0 ? '#0F1526' : '#161F36');
+      fillRR(x, y, w, h, 2, bCol, INK, 4);
       for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) {
         const lit = ((idx * 7 + r * 3 + c) % 4) === 0;
-        fillRR(x + 28 + c * 70, y + 48 + r * 110, 42, 66, 2, lit ? pal.accent : '#090D18', INK, 2);
+        const winCol = env.isDay
+          ? (lit ? '#D6F0FF' : '#6A839E')
+          : (lit ? pal.accent : '#090D18');
+        fillRR(x + 28 + c * 70, y + 48 + r * 110, 42, 66, 2, winCol, INK, 2);
       }
     });
-    // Flickering neon street sign!
-    const signOn = Math.sin(t * 21) > -0.65;
+    // Neon street sign (only glows at night/sunset)
+    const signOn = !env.isDay && Math.sin(t * 21) > -0.65;
     if (signOn) drawNeonBloom(185, 920, 190, pal.accent, 0.28);
-    fillRR(95, 880, 180, 78, 8, '#090C14', signOn ? pal.accent : '#2A3042', 4);
+    fillRR(95, 880, 180, 78, 8, env.isDay ? '#E4ECF4' : '#090C14', signOn ? pal.accent : (env.isDay ? INK : '#2A3042'), 4);
     ctx.restore();
-    drawWetFloor(1260, pal, t, px);
-    // Streetlamp + neon bloom
-    fillRR(880, 520, 16, 740, 2, '#1A2133', INK, 3.5);
-    drawNeonBloom(815, 530, 210, pal.accent, 0.30);
-    ctx.save(); ctx.globalAlpha = env.light;
-    poly([[780, 535], [850, 535], [1000, 1460], [620, 1460]], pal.accent, null, 0);
-    ctx.restore();
+    drawWetFloor(1260, pal, t, px, env);
+    // Streetlamp (off in daytime, glowing cone at night/sunset)
+    fillRR(880, 520, 16, 740, 2, env.isDay ? '#4A586B' : '#1A2133', INK, 3.5);
+    if (!env.isDay) {
+      drawNeonBloom(815, 530, 210, pal.accent, 0.30);
+      ctx.save(); ctx.globalAlpha = env.light;
+      poly([[780, 535], [850, 535], [1000, 1460], [620, 1460]], pal.accent, null, 0);
+      ctx.restore();
+    }
   },
 
   subway(t, pal, env, px) {
@@ -164,7 +248,7 @@ const SETS = {
     ctx.fillText('LINE 4  ·  PLATFORM B', W / 2, 462);
     fillRR(110, 120, 74, fy - 120, 3, pal.shadow, INK, 4);
     fillRR(896, 120, 74, fy - 120, 3, pal.shadow, INK, 4);
-    drawWetFloor(fy, pal, t, px);
+    drawWetFloor(fy, pal, t, px, env);
     fillRR(0, fy + 14, W, 24, 0, pal.accent, INK, 2.5);
   },
 
@@ -213,7 +297,7 @@ const SETS = {
     ctx.restore();
     for (let y = 210; y < 990; y += 34) line([[84, y], [996, y]], 'rgba(6,8,16,0.55)', 3);
     drawNeonBloom(W / 2, 560, 440, pal.accent, 0.24);
-    drawWetFloor(fy, pal, t, px);
+    drawWetFloor(fy, pal, t, px, env);
     // Executive desk with neon edge rim + glowing desk lamp
     fillRR(110, 1060, 860, 185, 8, pal.shadow, INK, 4.2);
     line([[114, 1064], [966, 1064]], pal.accent, 3);
@@ -234,7 +318,7 @@ const SETS = {
       const a = (i / 6) * Math.PI * 2 + t * 0.08;
       line([[W / 2 + Math.cos(a) * 84, 740 + Math.sin(a) * 84], [W / 2 + Math.cos(a) * 235, 740 + Math.sin(a) * 235]], '#3C4A68', 11);
     }
-    drawWetFloor(fy, pal, t, px);
+    drawWetFloor(fy, pal, t, px, env);
   },
 
   lab(t, pal, env, px) {
@@ -247,7 +331,7 @@ const SETS = {
     ctx.save(); ctx.globalAlpha = 0.24;
     fillRR(410, 280, 260, 740, 8, pal.accent, null, 0);
     ctx.restore();
-    drawWetFloor(fy, pal, t, px);
+    drawWetFloor(fy, pal, t, px, env);
   },
 
   elevator(t, pal, env, px) {
@@ -264,7 +348,7 @@ const SETS = {
     fillRR(130, 880, 820, 22, 6, '#3A4660', INK, 3.2);
     fillRR(860, 620, 84, 210, 8, '#101420', pal.accent, 3);
     for (let r = 0; r < 4; r++) ell(902, 665 + r * 42, 12, 12, r === 3 ? pal.accent : '#2E384D', INK, 2);
-    drawWetFloor(fy, pal, t, px);
+    drawWetFloor(fy, pal, t, px, env);
   },
 
   basement(t, pal, env, px) {
@@ -305,7 +389,7 @@ const SETS = {
         }
       }
     }
-    drawWetFloor(fy, pal, t, px);
+    drawWetFloor(fy, pal, t, px, env);
   },
 
   kitchen(t, pal, env, px) {
@@ -366,7 +450,7 @@ const SETS = {
     fillRR(100, 1080, 380, 30, 8, '#20333F', INK, 4.5);
     fillRR(125, 1110, 22, 200, 4, '#14222B', INK, 4);
     fillRR(435, 1110, 22, 200, 4, '#14222B', INK, 4);
-    drawWetFloor(fy, pal, t, px);
+    drawWetFloor(fy, pal, t, px, env);
   },
 };
 

@@ -94,13 +94,43 @@ def bus_compress(x, thresh=0.22, ratio=3.0):
     return x * gain[:, None]
 
 
-# ---------- FluidSynth MIDI -> WAV Renderer ----------
+# ---------- FluidSynth MIDI -> WAV Renderer (with pure-Python stereo synth fallback on macOS/Linux) ----------
 def render_midi_fluidsynth(mid_path: Path, wav_out: Path):
-    cmd = [
-        str(FLUIDSYNTH), '-ni', '-g', '0.85', '-r', str(SR),
-        '-F', str(wav_out), str(SOUNDFONT), str(mid_path),
-    ]
-    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+    import shutil
+    fs_bin = shutil.which('fluidsynth')
+    if not fs_bin and FLUIDSYNTH.exists() and os.access(FLUIDSYNTH, os.X_OK) and not str(FLUIDSYNTH).lower().endswith('.exe'):
+        fs_bin = str(FLUIDSYNTH)
+    if fs_bin and SOUNDFONT.exists():
+        cmd = [
+            fs_bin, '-ni', '-g', '0.85', '-r', str(SR),
+            '-F', str(wav_out), str(SOUNDFONT), str(mid_path),
+        ]
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+        return wav_out
+
+    # Pure-Python stereo suspense score fallback (sub-bass pulse + moody minor pad + subtle tension shimmer)
+    import mido
+    mid = mido.MidiFile(str(mid_path))
+    dur = max(10.0, float(mid.length) + 1.0)
+    n = int(dur * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    # Moody minor chord pad (D minor: D2, A2, F3, A3) with slow breathing LFO
+    lfo = 0.65 + 0.35 * np.sin(2 * np.pi * 0.14 * t)
+    pad = (
+        0.34 * np.sin(2 * np.pi * 73.42 * t)
+        + 0.22 * np.sin(2 * np.pi * 110.00 * t + 0.4)
+        + 0.16 * np.sin(2 * np.pi * 174.61 * t + 0.9)
+        + 0.10 * np.sin(2 * np.pi * 220.00 * t)
+    ) * lfo
+    # Subtle 108 BPM heartbeat sub-pulse
+    pulse = np.exp(-((t % (60.0 / 108.0)) * 9.0)) * np.sin(2 * np.pi * 55.0 * t) * 0.28
+    left = lp(pad + pulse, 1800) * 0.35
+    right = lp(pad * (0.95 + 0.05 * np.cos(2 * np.pi * 0.21 * t)) + pulse, 1800) * 0.35
+    stereo = np.stack([left, right], axis=1)
+    fade = min(int(0.6 * SR), n // 4)
+    stereo[:fade] *= np.linspace(0, 1, fade)[:, None]
+    stereo[-fade:] *= np.linspace(1, 0, fade)[:, None]
+    wavfile.write(str(wav_out), SR, np.clip(stereo * 32767, -32768, 32767).astype(np.int16))
     return wav_out
 
 
@@ -328,7 +358,7 @@ def mix_episode(ep_dir: Path):
 
     sfx = np.zeros((N, 2))
     for c in cues:
-        fn = FX.get(c['type'])
+        fn = FX.get(c.get('type') or c.get('id') or '')
         if not fn:
             continue
         x = fn(**({'d': c['dur']} if c.get('dur') else {}))

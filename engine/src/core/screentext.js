@@ -72,17 +72,17 @@ export function drawScreenText(st, t, shotT, pal = { accent: '#FFD426', glow: '#
       // Top bezel + speaker
       fillRR(-pw / 2 + 18, -ph / 2 + 18, pw - 36, ph - 36, 30, '#0E1528', INK, 3);
       fillRR(-65, -ph / 2 + 34, 130, 12, 6, '#1D2842', null, 0);
-      // Header bar
-      fillRR(-pw / 2 + 18, -ph / 2 + 64, pw - 36, 86, 0, '#141E36', null, 0);
-      line([[-pw / 2 + 18, -ph / 2 + 150], [pw / 2 - 18, -ph / 2 + 150]], accent, 2.5);
-      ctx.font = '800 32px Inter, system-ui, sans-serif';
+      // Header bar (stacked cleanly so title and subtitle never collide!)
+      fillRR(-pw / 2 + 18, -ph / 2 + 64, pw - 36, 98, 0, '#141E36', null, 0);
+      line([[-pw / 2 + 18, -ph / 2 + 162], [pw / 2 - 18, -ph / 2 + 162]], accent, 2.5);
+      ctx.font = '800 30px Inter, system-ui, sans-serif';
       ctx.fillStyle = '#F2F5FA';
       ctx.textAlign = 'left';
-      ctx.fillText(title || 'UNKNOWN', -pw / 2 + 44, -ph / 2 + 108);
-      ctx.font = '700 22px Inter, system-ui, sans-serif';
+      ctx.fillText(title || 'UNKNOWN', -pw / 2 + 44, -ph / 2 + 98, pw - 88);
+      ctx.font = '700 20px Inter, system-ui, sans-serif';
       ctx.fillStyle = accent;
-      ctx.textAlign = 'right';
-      ctx.fillText(sub || 'NOW', pw / 2 - 42, -ph / 2 + 108);
+      ctx.textAlign = 'left';
+      ctx.fillText(sub || 'NOW', -pw / 2 + 44, -ph / 2 + 134, pw - 88);
 
       // Incoming chat bubble
       fillRR(-pw / 2 + 40, -ph / 2 + 200, pw - 120, 210, 22, '#1A2644', accent, 3);

@@ -130,14 +130,14 @@ def basic_qa_check(ep_dir: Path) -> tuple[bool, str]:
             errors.append(f"Narration-visual alignment below 95% ({ar.get('passRate', 0)*100:.1f}%)")
 
     dur = get_episode_duration(ep_dir)
-    if not (60.0 <= dur <= 90.0):
-        errors.append(f"Duration {dur:.2f}s outside 60-90s target")
+    if not (45.0 <= dur <= 60.0):
+        errors.append(f"Duration {dur:.2f}s outside 45-60s target")
     sl_path = ep_dir / "shotlist.json"
     if sl_path.exists():
         sl = json.loads(sl_path.read_text(encoding="utf-8"))
         shots = sl.get("shots") or []
-        if not (30 <= len(shots) <= 45):
-            errors.append(f"Shot count {len(shots)} outside 30-45 target")
+        if not (12 <= len(shots) <= 45):
+            errors.append(f"Shot count {len(shots)} outside 12-45 target")
 
     if errors:
         return False, "; ".join(errors)

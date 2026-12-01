@@ -1,0 +1,86 @@
+name: Daily Faceless 2D Short Autopilot
+
+on:
+  schedule:
+    # 12:00 PM IST (Asia/Kolkata = UTC+5:30 -> 06:30 UTC) every day
+    - cron: "30 6 * * *"
+  workflow_dispatch:
+    inputs:
+      no_upload:
+        description: "Render & verify + send Telegram alert WITHOUT uploading to YouTube"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  produce-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install system dependencies (FFmpeg + Chromium)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg chromium-browser fonts-inter || sudo apt-get install -y -qq ffmpeg chromium
+
+      - name: Cache Kokoro TTS models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/kokoro-onnx
+          key: kokoro-onnx-v1
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip -q
+          pip install -q numpy scipy pyloudnorm mido kokoro-onnx google-auth google-auth-oauthlib google-api-python-client
+
+      - name: Restore YouTube OAuth credentials outside repo
+        if: ${{ !inputs.no_upload }}
+        env:
+          YOUTUBE_CLIENT_SECRET_B64: ${{ secrets.YOUTUBE_CLIENT_SECRET_B64 }}
+          YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
+        run: |
+          mkdir -p "$HOME/.faceless-shorts/youtube"
+          echo "$YOUTUBE_CLIENT_SECRET_B64" | base64 --decode > "$HOME/.faceless-shorts/youtube/client_secret.json"
+          echo "$YOUTUBE_TOKEN_B64" | base64 --decode > "$HOME/.faceless-shorts/youtube/token.json"
+          chmod 600 "$HOME/.faceless-shorts/youtube/client_secret.json" "$HOME/.faceless-shorts/youtube/token.json"
+
+      - name: Run Agnes Cloud Autopilot (Story -> Voiceover -> Dynamic 30fps Video -> YouTube -> Telegram)
+        env:
+          AGNES_API_KEY: ${{ secrets.AGNES_API_KEY }}
+          AGNES_BASE_URL: ${{ secrets.AGNES_BASE_URL || 'https://apihub.agnes-ai.com/v1' }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CHROME: /usr/bin/chromium-browser
+        run: |
+          CHROME_BIN=$(which chromium-browser || which chromium || which google-chrome)
+          export CHROME="$CHROME_BIN"
+          FLAGS=""
+          if [ "${{ inputs.no_upload }}" = "true" ]; then
+            FLAGS="--no-upload"
+          fi
+          python3 engine/tools/cloud_autopilot.py $FLAGS
+
+      - name: Persist refreshed YouTube history (no duplicate stories)
+        if: success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add episodes/history.json episodes/*/script.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "chore: record daily episode in history" && git push)

@@ -21,3 +21,9 @@ assets/audio/soundfonts/*.sf2
 
 # Large video renders
 faceless-shorts-skill/faceless-shorts/styles/noir-motion/example/renders/*.mp4
+
+# Local demo & episode media renders (keep scripts/history only)
+*_demo.mp4
+episodes/*/renders/*.mp4
+episodes/*/data/*.wav
+episodes/*/review/keyframes/

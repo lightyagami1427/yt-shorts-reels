@@ -26,6 +26,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from engine.local_ai.agnes_client import AgnesAIClient, AgnesAPIError  # noqa: E402
 from engine.local_ai.character_sheet import create_character_bible, generate_character_sheets  # noqa: E402
 from engine.local_ai.comfyui_client import ComfyUIClient  # noqa: E402
 from engine.local_ai.model_config import get_duration_bounds  # noqa: E402
@@ -34,6 +35,7 @@ from engine.local_ai.story_generator import validate_story_file  # noqa: E402
 from engine.local_ai.storyboard import generate_storyboard  # noqa: E402
 from engine.local_ai.video_assembler import (  # noqa: E402
     animate_all_keyframes_2d,
+    animate_keyframe_2d_motion,
     assemble_episode_video,
     compute_corrected_voice_speed,
     measure_media_duration,
@@ -162,6 +164,111 @@ def stage_animate_2d(ep_dir: Path) -> dict[str, Any]:
     return {"status": "ok", "stage": "animate-2d", "clips": clips}
 
 
+def stage_agnes_keyframes(ep_dir: Path, agnes: AgnesAIClient | None = None) -> dict[str, Any]:
+    """Generate all strict-2D 9:16 storyboard keyframes via Agnes AI (agnes-image-2.5-flash)."""
+    storyboard = json.loads((ep_dir / "storyboard.json").read_text(encoding="utf-8"))
+    kf_dir = ep_dir / "keyframes"
+    kf_dir.mkdir(parents=True, exist_ok=True)
+    client = agnes or AgnesAIClient()
+    generated: list[str] = []
+    remote_urls: dict[str, str] = {}
+    url_cache_path = ep_dir / "data" / "agnes_keyframe_urls.json"
+    if url_cache_path.exists():
+        try:
+            remote_urls = json.loads(url_cache_path.read_text(encoding="utf-8"))
+        except Exception:
+            remote_urls = {}
+
+    for sc in storyboard.get("scenes") or []:
+        snum = int(sc["sceneNumber"])
+        out_path = kf_dir / f"scene_{snum:02d}.png"
+        if out_path.exists() and out_path.stat().st_size > 10_000:
+            generated.append(str(out_path))
+            continue
+        _, url = client.generate_scene_keyframe(
+            positive_prompt=sc["imagePrompt"],
+            output_path=out_path,
+            aspect_ratio="9:16",
+            size="1K",
+            enforce_2d=True,
+        )
+        if url:
+            remote_urls[f"scene_{snum:02d}"] = url
+        generated.append(str(out_path))
+
+    if remote_urls:
+        url_cache_path.parent.mkdir(parents=True, exist_ok=True)
+        url_cache_path.write_text(json.dumps(remote_urls, indent=2) + "\n", encoding="utf-8")
+
+    return {"status": "ok", "stage": "agnes-keyframes", "count": len(generated)}
+
+
+def stage_agnes_animate(
+    ep_dir: Path,
+    agnes: AgnesAIClient | None = None,
+    fallback_to_2d_camera: bool = True,
+) -> dict[str, Any]:
+    """Animate 2D keyframes into live 2D MP4 clips via Agnes I2V (with optional FFmpeg 2D fallback)."""
+    storyboard = json.loads((ep_dir / "storyboard.json").read_text(encoding="utf-8"))
+    kf_dir = ep_dir / "keyframes"
+    clip_dir = ep_dir / "clips"
+    clip_dir.mkdir(parents=True, exist_ok=True)
+    client = agnes or AgnesAIClient()
+
+    url_cache_path = ep_dir / "data" / "agnes_keyframe_urls.json"
+    remote_urls: dict[str, str] = {}
+    if url_cache_path.exists():
+        try:
+            remote_urls = json.loads(url_cache_path.read_text(encoding="utf-8"))
+        except Exception:
+            remote_urls = {}
+
+    animated_i2v = 0
+    animated_fallback = 0
+    clips: list[str] = []
+    for sc in storyboard.get("scenes") or []:
+        snum = int(sc["sceneNumber"])
+        kf_path = kf_dir / f"scene_{snum:02d}.png"
+        out_clip = clip_dir / f"scene_{snum:02d}.mp4"
+        if not kf_path.exists():
+            raise FileNotFoundError(f"Missing 2D keyframe for scene {snum}: {kf_path}")
+        if out_clip.exists() and out_clip.stat().st_size > 20_000:
+            clips.append(str(out_clip))
+            continue
+
+        dur = float(sc.get("duration", 3.0))
+        motion_prompt = str(sc.get("motionPrompt") or sc.get("characterAction") or "subtle 2D character motion")
+        try:
+            client.animate_keyframe_i2v(
+                keyframe_path=kf_path,
+                motion_prompt=motion_prompt,
+                output_path=out_clip,
+                seconds=5,
+                size="720P",
+                first_frame_url=remote_urls.get(f"scene_{snum:02d}"),
+            )
+            animated_i2v += 1
+        except AgnesAPIError:
+            if not fallback_to_2d_camera:
+                raise
+            animate_keyframe_2d_motion(
+                keyframe_path=kf_path,
+                output_clip=out_clip,
+                duration_sec=dur,
+                camera_movement=str(sc.get("cameraMovement", "slow push-in")),
+            )
+            animated_fallback += 1
+        clips.append(str(out_clip))
+
+    return {
+        "status": "ok",
+        "stage": "agnes-animate",
+        "clips": clips,
+        "i2vCount": animated_i2v,
+        "fallback2dCount": animated_fallback,
+    }
+
+
 def stage_audio(ep_dir: Path) -> None:
     _run_py(MIX_SCRIPT, [str(ep_dir)])
 
@@ -179,8 +286,10 @@ def stage_validate(ep_dir: Path) -> dict[str, Any]:
 def run_full_local_ai_pipeline(
     ep_dir: Path,
     max_duration_rerenders: int = 2,
+    backend: str = "comfyui",
+    fallback_to_2d_camera: bool = True,
 ) -> dict[str, Any]:
-    """Run the complete 7-step local AI pipeline with automatic duration correction & re-render."""
+    """Run the complete 7-step 2D animation pipeline with automatic duration correction & re-render."""
     ep_dir = ep_dir.resolve()
     min_s, max_s, _, _ = get_duration_bounds()
 
@@ -194,9 +303,13 @@ def run_full_local_ai_pipeline(
         # 4. Storyboard locked to measured voiceover + Character bible
         stage_storyboard(ep_dir)
 
-        # 5. Generate all 30 keyframes via ComfyUI + smooth 2D cinematic camera motion
-        stage_keyframes(ep_dir)
-        stage_animate_2d(ep_dir)
+        # 5. Generate 2D keyframes + animate clips
+        if backend == "agnes":
+            stage_agnes_keyframes(ep_dir)
+            stage_agnes_animate(ep_dir, fallback_to_2d_camera=fallback_to_2d_camera)
+        else:
+            stage_keyframes(ep_dir)
+            stage_animate_2d(ep_dir)
 
         # 6. Local Suspense Audio Mix + Final MP4 Assembly
         stage_audio(ep_dir)
@@ -227,14 +340,34 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument(
         "--stage",
         default="all",
-        choices=["all", "story", "voiceover", "storyboard", "characters", "keyframes", "scenes", "animate-2d", "audio", "assemble", "validate"],
+        choices=[
+            "all", "story", "voiceover", "storyboard", "characters",
+            "keyframes", "scenes", "animate-2d",
+            "agnes-keyframes", "agnes-animate",
+            "audio", "assemble", "validate",
+        ],
         help="Run a single modular stage or the full pipeline (default: all)",
+    )
+    ap.add_argument(
+        "--backend",
+        default="comfyui",
+        choices=["comfyui", "agnes"],
+        help="Visual generation backend when running --stage all (default: comfyui)",
+    )
+    ap.add_argument(
+        "--strict-agnes-i2v",
+        action="store_true",
+        help="Fail instead of falling back to 2D FFmpeg camera motion if Agnes I2V queue is full",
     )
     args = ap.parse_args(argv)
 
     ep_dir = Path(args.episode_dir)
     if args.stage == "all":
-        res = run_full_local_ai_pipeline(ep_dir)
+        res = run_full_local_ai_pipeline(
+            ep_dir,
+            backend=args.backend,
+            fallback_to_2d_camera=not args.strict_agnes_i2v,
+        )
     elif args.stage == "story":
         res = stage_story(ep_dir)
     elif args.stage == "voiceover":
@@ -249,6 +382,10 @@ def main(argv: list[str] | None = None) -> int:
         res = stage_scenes(ep_dir)
     elif args.stage == "animate-2d":
         res = stage_animate_2d(ep_dir)
+    elif args.stage == "agnes-keyframes":
+        res = stage_agnes_keyframes(ep_dir)
+    elif args.stage == "agnes-animate":
+        res = stage_agnes_animate(ep_dir, fallback_to_2d_camera=not args.strict_agnes_i2v)
     elif args.stage == "audio":
         stage_audio(ep_dir)
         res = {"status": "ok", "stage": "audio"}

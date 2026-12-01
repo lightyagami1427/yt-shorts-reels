@@ -74,9 +74,16 @@ function draw(t) {
     const epBase = q.get('ep') || '/ep/';
     const script = await (await fetch(`${epBase}script.json`, { cache: 'no-store' })).json();
     const shotlist = await (await fetch(`${epBase}shotlist.json`, { cache: 'no-store' })).json();
+    let customLayers = {};
+    try {
+      const customMod = await import(`${epBase}custom.js?v=${Date.now()}`);
+      customLayers = customMod.default || customMod || {};
+    } catch {
+      // Optional per-episode custom.js not present
+    }
     await loadTiming(epBase);
     buildCaptions(script);
-    const { shots, cues } = compileShotlist(shotlist, script);
+    const { shots, cues } = compileShotlist(shotlist, script, customLayers);
 
     OP._shots = shots;
     OP.duration = () => T.dur;

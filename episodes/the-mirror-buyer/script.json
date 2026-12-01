@@ -1,0 +1,29 @@
+{
+  "title": "The Man Who Bought My Mirror",
+  "voice": "am_adam",
+  "speed": 1.08,
+  "lead": 0.22,
+  "gap": 0.21,
+  "outro": 0.75,
+  "storyMeta": {
+    "genre": "mystery",
+    "hook": "A stranger paid me five thousand dollars for my old bedroom mirror."
+  },
+  "lines": [
+    { "text": "A stranger paid me five thousand dollars for my old bedroom mirror.", "caps": "A *STRANGER PAID ME *FIVE THOUSAND FOR MY *MIRROR" },
+    { "text": "His only rule: don't look at the glass while he carries it out.", "caps": "HIS ONLY *RULE: DON'T *LOOK AT THE *GLASS" },
+    { "text": "It was a bright Saturday morning, so I laughed and took the cash.", "caps": "BRIGHT *SATURDAY MORNING, I TOOK THE *CASH" },
+    { "text": "Then I noticed his hands were shaking as he counted the bills.", "caps": "HIS *HANDS WERE *SHAKING" },
+    { "text": "He threw a thick black sheet over the frame and hoisted it up.", "caps": "THREW A *BLACK SHEET OVER THE *FRAME" },
+    { "text": "Every step down my wooden stairs sounded heavier than glass should.", "caps": "EVERY *STEP SOUNDED *HEAVIER THAN *GLASS" },
+    { "text": "Halfway down, something knocked from inside the sheet.", "caps": "SOMETHING *KNOCKED FROM *INSIDE THE *SHEET" },
+    { "text": "He froze and hissed: Keep your eyes on the floor.", "caps": "KEEP YOUR *EYES ON THE *FLOOR" },
+    { "text": "At the front door, the black sheet snagged on the handle and slipped.", "caps": "AT THE *DOOR, THE SHEET *SLIPPED" },
+    { "text": "Just for one second, I broke the rule and looked at my reflection.", "caps": "I BROKE THE *RULE AND *LOOKED" },
+    { "text": "Except I wasn't standing in the doorway.", "caps": "I WASN'T *STANDING IN THE *DOORWAY" },
+    { "text": "My reflection was sitting inside his van, grinning and waving goodbye.", "caps": "SITTING INSIDE HIS *VAN, WAVING *GOODBYE" },
+    { "text": "The van sped off before I could even reach the driveway.", "caps": "THE *VAN SPED *OFF" },
+    { "text": "My stomach dropped. I looked down at the cash in my hand.", "caps": "I LOOKED *DOWN AT THE *CASH" },
+    { "text": "It was gone. Just a folded note: Thanks for letting me out.", "caps": "JUST A *NOTE: THANKS FOR *LETTING ME *OUT" }
+  ]
+}
