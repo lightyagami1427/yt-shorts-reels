@@ -24,11 +24,49 @@ export function compileShotlist(shotlist, script = {}, customLayers = {}) {
   const epPalId = episodePalette(script);
   const cast = shotlist.cast || null;
 
-  const makeKit = (lt, d, t, palObj, raw) => ({
-    ctx, W, H, INK, clamp, lerp, ease, poly, fillRR, ell, line, fillAll,
-    drawCharacter, drawSet, drawProp, drawScreenText, drawVfxList,
-    lt, d, t, pal: palObj, shot: raw, cast,
-  });
+  const makeKit = (lt, d, t, palObj, raw) => {
+    // Defensive wrappers so custom.js never silently fails with NaN if an AI passes ctx first or omits trailing args
+    const safeFillRR = (a, b, c, dd, e, f, g, h) => {
+      if (a && typeof a === 'object' && typeof a.fillRect === 'function') {
+        return fillRR(b, c, dd, e, f ?? 8, typeof g === 'string' ? g : ctx.fillStyle, typeof h === 'string' ? h : INK, 3.5);
+      }
+      return fillRR(a, b, c, dd, e, f, g, h);
+    };
+    const safeEll = (a, b, c, dd, e, f, g, h) => {
+      if (a && typeof a === 'object' && typeof a.beginPath === 'function') {
+        return ell(b, c, dd, e, typeof f === 'string' ? f : (typeof h === 'string' ? h : ctx.fillStyle), INK, 3.2);
+      }
+      return ell(a, b, c, dd, e, f, g, h);
+    };
+    const safeLine = (a, b, c, dd, e, f) => {
+      if (a && typeof a === 'object' && typeof a.beginPath === 'function') {
+        return line([[b, c], [dd, e]], typeof f === 'string' ? f : (ctx.strokeStyle || INK), ctx.lineWidth || 3.2);
+      }
+      if (typeof a === 'number' && typeof b === 'number' && typeof c === 'number' && typeof dd === 'number') {
+        return line([[a, b], [c, dd]], typeof e === 'string' ? e : INK, typeof f === 'number' ? f : 3.2);
+      }
+      return line(a, b, c, dd);
+    };
+    const safePoly = (a, ...rest) => {
+      if (a && typeof a === 'object' && !Array.isArray(a) && typeof a.beginPath === 'function') {
+        const pts = rest.filter((x) => Array.isArray(x) && x.length === 2);
+        const col = rest.find((x) => typeof x === 'string') || ctx.fillStyle || INK;
+        return poly(pts, col, INK, 3.2);
+      }
+      return poly(a, ...rest);
+    };
+    const safeDrawChar = (spec, _lt = lt, _t = t, _pal = palObj, _d = d, _cast = cast) => {
+      const clean = { id: 'arin', ...spec };
+      return drawCharacter(clean, _lt, _t, _pal, _d, _cast);
+    };
+
+    return {
+      ctx, W, H, INK, clamp, lerp, ease,
+      poly: safePoly, fillRR: safeFillRR, ell: safeEll, line: safeLine, fillAll,
+      drawCharacter: safeDrawChar, drawSet, drawProp, drawScreenText, drawVfxList,
+      lt, d, t, pal: palObj, shot: raw, cast,
+    };
+  };
 
   for (const raw of shotlist.shots) {
     const at = resolveTimeAnchor(raw.start, T.words, T.dur);
