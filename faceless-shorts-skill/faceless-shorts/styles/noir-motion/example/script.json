@@ -1,0 +1,62 @@
+{
+  "title": "Why Luxury Brands Burn $37M of Unsold Bags",
+  "style": "noir-motion",
+  "voice": "am_michael",
+  "music": "noir",
+  "sources": [
+    "Burberry Group plc Annual Report 2017/18 (p. 176): £28.6m (~$37M) of finished goods physically destroyed",
+    "France Anti-Waste Law for a Circular Economy (Loi AGEC, Feb 2020): banned destruction of unsold non-food products"
+  ],
+  "lines": [
+    {
+      "text": "In twenty eighteen, one luxury brand burned thirty seven million dollars of brand new bags.",
+      "mode": "hero",
+      "gap": 0.25
+    },
+    {
+      "text": "Not because they were broken,",
+      "caps": "Not because | they were !BROKEN,",
+      "gap": 0.14
+    },
+    {
+      "text": "but because they didn't sell.",
+      "caps": "but because | they ~didn't !SELL.",
+      "gap": 0.28
+    },
+    {
+      "text": "Burberry's own annual report exposed twenty eight million pounds of untouched stock, turned to ash.",
+      "caps": "*Burberry's own | annual report | exposed !£28.6M | turned to !ASH.",
+      "gap": 0.26
+    },
+    {
+      "text": "Here is why: a bag that costs forty dollars to make sells for twenty four hundred.",
+      "caps": "Costs +$40 | to ~make... | sells for *$2,400.",
+      "gap": 0.22
+    },
+    {
+      "text": "That is a sixty times markup built purely on exclusivity.",
+      "caps": "A *60X markup | built on | ~exclusivity.",
+      "gap": 0.24
+    },
+    {
+      "text": "If they put it on sale, the illusion collapses overnight.",
+      "caps": "Put it on !SALE | and the ~illusion | !COLLAPSES.",
+      "gap": 0.22
+    },
+    {
+      "text": "Burn it instead, and the price tag stays untouchable.",
+      "caps": "!BURN it instead | and the price | stays *UNTOUCHABLE.",
+      "gap": 0.28
+    },
+    {
+      "text": "The backlash was so loud that France officially banned the practice in twenty twenty.",
+      "caps": "France officially | !BANNED it | in *2020.",
+      "gap": 0.30
+    },
+    {
+      "text": "Because with luxury, you aren't paying for leather. You're paying for scarcity.",
+      "mode": "hero",
+      "gap": 0.70
+    }
+  ]
+}

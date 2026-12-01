@@ -1,0 +1,23 @@
+# Secrets & credentials (NEVER commit to repo)
+.env
+.env.*
+*client_secret*.json
+*token*.json
+credentials*.json
+secrets/
+
+# Python & Node caches
+__pycache__/
+*.pyc
+*.pyo
+node_modules/
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Large audio files
+assets/audio/soundfonts/*.sf2
+
+# Large video renders
+faceless-shorts-skill/faceless-shorts/styles/noir-motion/example/renders/*.mp4

@@ -1,0 +1,11 @@
+{
+  "name": "story-shorts-autopilot",
+  "displayName": "2D Twist Shorts Autopilot",
+  "version": "1.0.0",
+  "description": "End-to-end automated 30-second 2D animated story Shorts across rotating genres (sci-fi, heist, mystery, thriller, time-travel) with local AI voiceover, custom music, visual QA, and automatic YouTube upload.",
+  "suggestedPrompts": [
+    "Create and upload today's 2D twist Short to my YouTube channel",
+    "Make a 30-second sci-fi time-travel 2D animated Short with a crazy ending",
+    "Make a 30-second heist twist 2D animated Short with custom music"
+  ]
+}

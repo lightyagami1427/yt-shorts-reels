@@ -1,0 +1,234 @@
+{
+  "version": "1.1",
+  "generatedAt": "2026-11-30T11:42:31.755Z",
+  "sets": [
+    "apartment",
+    "hallway",
+    "bedroom",
+    "interrogation",
+    "street",
+    "subway",
+    "rooftop",
+    "forest",
+    "office",
+    "vault",
+    "lab",
+    "elevator"
+  ],
+  "timesOfDay": [
+    "day",
+    "night",
+    "storm"
+  ],
+  "palettes": [
+    {
+      "id": "thriller",
+      "accent": "#FF2A4B",
+      "bg": "#08070F"
+    },
+    {
+      "id": "mystery",
+      "accent": "#00E5CC",
+      "bg": "#060C14"
+    },
+    {
+      "id": "scifi",
+      "accent": "#00D9FF",
+      "bg": "#050A16"
+    },
+    {
+      "id": "horror",
+      "accent": "#39FF74",
+      "bg": "#060B09"
+    },
+    {
+      "id": "heist",
+      "accent": "#FFD426",
+      "bg": "#0B0907"
+    },
+    {
+      "id": "supernatural",
+      "accent": "#FF2BD6",
+      "bg": "#0C0614"
+    },
+    {
+      "id": "noir",
+      "accent": "#00D9FF",
+      "bg": "#060914"
+    },
+    {
+      "id": "irony",
+      "accent": "#FFD426",
+      "bg": "#0A0C14"
+    },
+    {
+      "id": "daylight",
+      "accent": "#FFBA38",
+      "bg": "#152033"
+    }
+  ],
+  "characters": [
+    "arin",
+    "detective",
+    "stranger",
+    "girl",
+    "scientist",
+    "civilian"
+  ],
+  "actions": [
+    "idle",
+    "walk",
+    "run",
+    "turn_head",
+    "look_down",
+    "look_up",
+    "point",
+    "reach",
+    "wave",
+    "cuffed",
+    "check_hands",
+    "hold_phone",
+    "type_laptop",
+    "sit",
+    "sit_tense",
+    "step_back",
+    "freeze",
+    "lunge",
+    "crouch",
+    "knock_door",
+    "open_door",
+    "wipe_glass",
+    "hold_knife",
+    "hold_flashlight",
+    "gasp_recoil",
+    "lean_in"
+  ],
+  "expressions": [
+    "neutral",
+    "curious",
+    "suspicious",
+    "worried",
+    "shocked",
+    "terrified",
+    "angry",
+    "smug",
+    "eerie_smile",
+    "entity",
+    "relieved",
+    "determined"
+  ],
+  "props": [
+    "phone",
+    "laptop",
+    "door",
+    "mirror",
+    "photo",
+    "red_balloon",
+    "knife",
+    "monitor",
+    "handcuffs",
+    "clock",
+    "flashlight",
+    "briefcase",
+    "keycard",
+    "evidence_folder",
+    "shadow_figure"
+  ],
+  "screenTextTypes": [
+    "phone_chat",
+    "incoming_call",
+    "sticky_note",
+    "letter",
+    "newspaper",
+    "tv_news",
+    "countdown",
+    "police_report",
+    "door_sign",
+    "calendar_date"
+  ],
+  "shotTypes": [
+    "ecu",
+    "cu",
+    "medium",
+    "wide",
+    "pov",
+    "insert",
+    "low",
+    "high",
+    "dutch",
+    "ots"
+  ],
+  "cameraMoves": [
+    "push",
+    "pull",
+    "pan",
+    "tilt",
+    "whip",
+    "drift",
+    "punch",
+    "shake"
+  ],
+  "easings": [
+    "linear",
+    "easeOut",
+    "easeInOut",
+    "expoOut",
+    "quintOut",
+    "backOut",
+    "spring"
+  ],
+  "transitions": [
+    "cut",
+    "fade",
+    "wipe-left",
+    "wipe-right",
+    "wipe-up",
+    "flash",
+    "iris",
+    "venetian",
+    "split",
+    "glitch"
+  ],
+  "vfx": [
+    "rain",
+    "lightning",
+    "dust",
+    "flicker",
+    "scanlines",
+    "vignette",
+    "speedlines",
+    "impact_ring",
+    "blood_tint",
+    "static_noise",
+    "light_beam",
+    "embers"
+  ],
+  "sfx": [
+    "whoosh",
+    "click",
+    "knock",
+    "creak",
+    "slam",
+    "lock_snap",
+    "footstep",
+    "ding",
+    "buzz",
+    "static",
+    "handcuffs",
+    "knife_shing",
+    "heartbeat",
+    "subdrop",
+    "riser",
+    "sting",
+    "balloon_burst",
+    "phone_buzz",
+    "alarm",
+    "shutter"
+  ],
+  "fallbacks": [
+    "insert_similar_prop",
+    "silhouette_character",
+    "neon_noir_screen_text",
+    "kinetic_keyword_text"
+  ]
+}

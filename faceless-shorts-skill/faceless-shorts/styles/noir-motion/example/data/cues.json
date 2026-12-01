@@ -1,0 +1,121 @@
+{
+ "duration": 44.413,
+ "cues": [
+  {
+   "t": 0.05,
+   "type": "riser",
+   "dur": 2.653
+  },
+  {
+   "t": 2.703,
+   "type": "subdrop"
+  },
+  {
+   "t": 2.753,
+   "type": "slam",
+   "gain": 0.7
+  },
+  {
+   "t": 6.087,
+   "type": "shutter"
+  },
+  {
+   "t": 7.537,
+   "type": "stamp"
+  },
+  {
+   "t": 8.173,
+   "type": "whoosh"
+  },
+  {
+   "t": 9.712,
+   "type": "slam",
+   "gain": 0.75
+  },
+  {
+   "t": 10.239,
+   "type": "whoosh"
+  },
+  {
+   "t": 11.793,
+   "type": "marker",
+   "dur": 0.55
+  },
+  {
+   "t": 15.589,
+   "type": "stamp"
+  },
+  {
+   "t": 16.016,
+   "type": "shutter"
+  },
+  {
+   "t": 18.245,
+   "type": "tick"
+  },
+  {
+   "t": 20.477,
+   "type": "cash"
+  },
+  {
+   "t": 21.95,
+   "type": "subdrop",
+   "gain": 0.85
+  },
+  {
+   "t": 22.899,
+   "type": "chime"
+  },
+  {
+   "t": 25.761,
+   "type": "whoosh"
+  },
+  {
+   "t": 28.416,
+   "type": "subdrop"
+  },
+  {
+   "t": 28.456,
+   "type": "slam",
+   "gain": 0.8
+  },
+  {
+   "t": 29.713,
+   "type": "shutter"
+  },
+  {
+   "t": 32.505,
+   "type": "chime"
+  },
+  {
+   "t": 33.367,
+   "type": "whoosh"
+  },
+  {
+   "t": 33.717,
+   "type": "ping"
+  },
+  {
+   "t": 36.277,
+   "type": "stamp"
+  },
+  {
+   "t": 38.667,
+   "type": "subdrop"
+  },
+  {
+   "t": 42.679,
+   "type": "whoosh",
+   "dur": 0.35
+  },
+  {
+   "t": 43.029,
+   "type": "chime"
+  },
+  {
+   "t": 43.029,
+   "type": "subdrop",
+   "gain": 0.7
+  }
+ ]
+}
